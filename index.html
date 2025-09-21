@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa">
+<head>
+  <meta charset="utf-8" />
+  <title>AR City + Car</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { margin:0; overflow:hidden; }
+    canvas { display:block; }
+  </style>
+</head>
+<body>
+
+<!-- لود Three.js و MindAR.js -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.125.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.125.2/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.0/dist/mindar-image-three.prod.js"></script>
+
+<script>
+(async () => {
+  // ایجاد MindAR
+  const mindarThree = new window.MINDAR.IMAGE.MindARThree({
+    container: document.body,
+    imageTargetSrc: './targets.mind', // اسم صحیح فایل مارکر
+    maxTrack: 1
+  });
+
+  const {renderer, scene, camera} = mindarThree;
+
+  // نورپردازی
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.0);
+  scene.add(hemi);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  dirLight.position.set(10,20,10);
+  scene.add(dirLight);
+
+  // گروه برای تمام مدل‌ها
+  const arGroup = new THREE.Group();
+  scene.add(arGroup);
+
+  // لودر GLTF
+  const loader = new THREE.GLTFLoader();
+
+  // لود مدل شهر
+  loader.load('./model.glb', (gltf) => {
+    arGroup.add(gltf.scene);
+    console.log('City loaded');
+  }, undefined, (e)=>console.error('City error', e));
+
+  // لود مدل ماشین
+  loader.load('./car.glb', (gltf) => {
+    const car = gltf.scene;
+    car.position.set(0,0,0);
+    arGroup.add(car);
+    console.log('Car loaded');
+
+    // حرکت ساده ماشین
+    function moveCar(){
+      car.position.x += 0.05;
+      if(car.position.x > 1) car.position.x = -1;
+    }
+
+    function animateCar(){
+      moveCar();
+      requestAnimationFrame(animateCar);
+    }
+    animateCar();
+  }, undefined, (e)=>console.error('Car error', e));
+
+  // شروع MindAR
+  await mindarThree.start();
+
+  // رندرینگ
+  function renderLoop(){
+    renderer.render(scene, camera);
+    requestAnimationFrame(renderLoop);
+  }
+  renderLoop();
+
+  // تغییر سایز صفحه
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+</script>
+
+</body>
+</html>
